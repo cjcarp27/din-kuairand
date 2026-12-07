@@ -28,7 +28,7 @@ A t-SNE projection of the learned video vectors, as in Figure 6 of the DIN paper
 
 ## Reproducing
 
-Requires Python 3.12 and a CUDA GPU. The 1K dataset needs about 15 GB of disk; the 27K models need about 30 GB of memory each.
+Requires Python 3.12. A CUDA GPU is used when one is available; without one everything runs on the CPU, only slower (a 1K epoch took about 11 minutes on our workstation CPU). The 1K dataset needs about 15 GB of disk; the 27K models need about 30 GB of memory each.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate

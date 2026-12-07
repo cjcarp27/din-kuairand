@@ -49,12 +49,13 @@ def past_rates(key, user, labels, counted):
 
 
 class Impressions:
-    def __init__(self, path="data/processed/1k", device="cuda", history_label="long_view", max_len=50,
+    def __init__(self, path="data/processed/1k", device=None, history_label="long_view", max_len=50,
                  user_rates=False, min_gap_s=0):
+        device = device or ("cuda" if torch.cuda.is_available() else "cpu")   # runs on CPU too, only slower
         path = Path(path)
         self.meta = json.loads((path / "meta.json").read_text())
         z = np.load(path / "impressions.npz")
-        # Features stay in their compact dtypes on the GPU and are widened per batch.
+        # Features stay in their compact dtypes on the device and are widened per batch.
         t = lambda a: torch.from_numpy(a).to(device)
         self.user, self.item, self.ctx = t(z["user"]), t(z["item"]), t(z["ctx"])
         self.user_feats = t(z["user_feats"])
