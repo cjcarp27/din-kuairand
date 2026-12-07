@@ -1,0 +1,8 @@
+torch>=2.4
+numpy
+polars
+lightgbm
+scikit-learn
+scipy
+matplotlib
+pytest

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIN on KuaiRand architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout: one column, the figure is the page; notes sit under it in a 3-up grid. */
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --ink: #1b2430;
+    --muted: #5a6677;
+    --line: #b9c2ce;
+    --accent: #0a6c93;
+    --accent-soft: #e2f1f7;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #11151b; --panel: #1a2029; --ink: #e5e9ef; --muted: #9ba6b5;
+      --line: #46505e; --accent: #62c3e8; --accent-soft: #14303c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #11151b; --panel: #1a2029; --ink: #e5e9ef; --muted: #9ba6b5;
+    --line: #46505e; --accent: #62c3e8; --accent-soft: #14303c;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 16px; line-height: 1.5;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; display: grid; gap: 24px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 6px; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 65ch; }
+  code { font-family: var(--mono); font-size: 0.875em; }
+
+  figure { margin: 0; display: grid; gap: 12px; }
+  .scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  svg { display: block; width: 100%; min-width: 780px; height: auto; color: var(--ink); }
+  figcaption { color: var(--muted); font-size: 0.9rem; max-width: 80ch; }
+  .key { display: inline-block; width: 0.8em; height: 0.8em; border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 2px; vertical-align: -0.05em; }
+
+  /* diagram marks */
+  .box { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+  .in  { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; }
+  .hot { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+  .wire { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+  .wire-hot { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .share { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .cell { fill: var(--muted); }
+  .pad  { fill: none; stroke: var(--muted); stroke-dasharray: 2 2; }
+  .head-ink { fill: var(--ink); }
+  .head-hot { fill: var(--accent); }
+  text { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); text-anchor: middle; }
+  .b { font-weight: 600; }
+  .s { font-size: 11.5px; fill: var(--muted); }
+  .m { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); }
+  .ha { fill: var(--accent); }
+  .l { text-anchor: start; }
+
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .notes section { border-top: 2px solid var(--line); padding-top: 10px; }
+  .notes h2 { font-size: 0.95rem; font-weight: 600; margin: 0 0 4px; }
+  .notes p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Deep Interest Network on KuaiRand-1K</h1>
+    <p>What <code>src/model.py</code> computes for one impression: will this user click, watch for long, or like this candidate video?</p>
+  </header>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 844" role="img" aria-label="DIN architecture: user, context, candidate and history features are embedded; an activation unit scores each history item against the candidate; the weighted sum of history joins the other embeddings in an MLP with three sigmoid outputs.">
+      <defs>
+        <marker id="ah" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto"><path class="head-ink" d="M0 0 L9 4 L0 8 z"/></marker>
+        <marker id="ah-hot" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto"><path class="head-hot" d="M0 0 L9 4 L0 8 z"/></marker>
+      </defs>
+
+      <!-- inputs -->
+      <rect class="in" x="20" y="20" width="180" height="70" rx="4"/>
+      <text class="b" x="110" y="50">User</text>
+      <text class="s" x="110" y="68">id + 26 profile fields</text>
+
+      <rect class="in" x="220" y="20" width="140" height="70" rx="4"/>
+      <text class="b" x="290" y="50">Context</text>
+      <text class="s" x="290" y="68">tab, hour of day</text>
+
+      <rect class="in" x="380" y="20" width="180" height="70" rx="4"/>
+      <text class="b" x="470" y="50">Candidate video</text>
+      <text class="s" x="470" y="68">video, author, tag, duration</text>
+
+      <rect class="in" x="620" y="20" width="360" height="70" rx="4"/>
+      <text class="b" x="800" y="40">Behaviour history</text>
+      <text class="s" x="800" y="56">last 50 clicked videos, strictly earlier in time</text>
+      <g>
+        <rect class="pad" x="703" y="66" width="14" height="14"/>
+        <rect class="pad" x="723" y="66" width="14" height="14"/>
+        <rect class="pad" x="743" y="66" width="14" height="14"/>
+        <rect class="cell" x="763" y="66" width="14" height="14"/>
+        <rect class="cell" x="783" y="66" width="14" height="14"/>
+        <rect class="cell" x="803" y="66" width="14" height="14"/>
+        <rect class="cell" x="823" y="66" width="14" height="14"/>
+        <rect class="cell" x="843" y="66" width="14" height="14"/>
+        <rect class="cell" x="863" y="66" width="14" height="14"/>
+        <rect class="cell" x="883" y="66" width="14" height="14"/>
+        <text class="s" x="666" y="77">padding</text>
+        <text class="s" x="936" y="77">newest</text>
+      </g>
+
+      <line class="wire" x1="110" y1="90" x2="110" y2="140" marker-end="url(#ah)"/>
+      <line class="wire" x1="290" y1="90" x2="290" y2="140" marker-end="url(#ah)"/>
+      <line class="wire" x1="470" y1="90" x2="470" y2="140" marker-end="url(#ah)"/>
+      <line class="wire" x1="800" y1="90" x2="800" y2="140" marker-end="url(#ah)"/>
+
+      <!-- embeddings -->
+      <rect class="box" x="20" y="140" width="180" height="50" rx="4"/>
+      <text x="110" y="161">Embed, concatenate</text>
+      <text class="m" x="110" y="178">16 + 26×4 = 120 d</text>
+
+      <rect class="box" x="220" y="140" width="140" height="50" rx="4"/>
+      <text x="290" y="161">Embed</text>
+      <text class="m" x="290" y="178">2×4 = 8 d</text>
+
+      <rect class="box" x="380" y="140" width="180" height="50" rx="4"/>
+      <text x="470" y="161">Embed, concatenate</text>
+      <text class="m" x="470" y="178">16+16+8+4 = 44 d</text>
+
+      <rect class="box" x="620" y="140" width="360" height="50" rx="4"/>
+      <text x="800" y="161">Embed each item the same way</text>
+      <text class="m" x="800" y="178">50 × 44 d, plus padding mask</text>
+
+      <line class="share" x1="560" y1="168" x2="620" y2="168"/>
+      <text class="s" x="590" y="160">shared</text>
+
+      <!-- trunk wires to concat -->
+      <line class="wire" x1="110" y1="190" x2="110" y2="480" marker-end="url(#ah)"/>
+      <line class="wire" x1="290" y1="190" x2="290" y2="480" marker-end="url(#ah)"/>
+      <line class="wire" x1="470" y1="190" x2="470" y2="480" marker-end="url(#ah)"/>
+      <text class="s l" x="478" y="240">candidate v</text>
+
+      <!-- candidate -> activation unit, candidate -> product -->
+      <line class="wire-hot" x1="470" y1="295" x2="640" y2="295" marker-end="url(#ah-hot)"/>
+      <line class="wire" x1="470" y1="402" x2="510" y2="402" marker-end="url(#ah)"/>
+
+      <!-- history -> activation unit -->
+      <line class="wire-hot" x1="770" y1="190" x2="770" y2="250" marker-end="url(#ah-hot)"/>
+      <text class="s l" x="778" y="225">items h1 … h50</text>
+
+      <!-- history bypass -> weighted sum -->
+      <polyline class="wire" points="940,190 940,402 900,402" marker-end="url(#ah)"/>
+      <text class="s" x="958" y="300">h</text>
+
+      <!-- activation unit -->
+      <rect class="hot" x="640" y="250" width="260" height="90" rx="4"/>
+      <text class="b" x="770" y="272">Activation unit</text>
+      <text class="m" x="770" y="291">[v, h, v−h, v⊙h]</text>
+      <text x="770" y="309">→ 80 → 40 → 1, once per item</text>
+      <text class="s" x="770" y="326">no softmax · padding forced to 0</text>
+
+      <line class="wire-hot" x1="770" y1="340" x2="770" y2="380" marker-end="url(#ah-hot)"/>
+      <text class="s l ha" x="778" y="364">weights w1 … w50</text>
+
+      <!-- weighted sum -->
+      <rect class="hot" x="640" y="380" width="260" height="44" rx="4"/>
+      <text x="770" y="399">Weighted sum Σ w·h</text>
+      <text class="m" x="770" y="415">user interest, 44 d</text>
+
+      <!-- product -->
+      <line class="wire" x1="640" y1="402" x2="620" y2="402" marker-end="url(#ah)"/>
+      <rect class="box" x="510" y="380" width="110" height="44" rx="4"/>
+      <text x="565" y="399">interest ⊙ v</text>
+      <text class="m" x="565" y="415">44 d</text>
+
+      <line class="wire" x1="770" y1="424" x2="770" y2="480" marker-end="url(#ah)"/>
+      <line class="wire" x1="565" y1="424" x2="565" y2="480" marker-end="url(#ah)"/>
+
+      <!-- concat -->
+      <rect class="box" x="20" y="480" width="960" height="40" rx="4"/>
+      <text x="500" y="505">Concatenate <tspan class="m" dx="10">120 + 8 + 44 + 44 + 44 = 260 d</tspan></text>
+
+      <!-- MLP -->
+      <line class="wire" x1="500" y1="520" x2="500" y2="556" marker-end="url(#ah)"/>
+      <rect class="box" x="360" y="556" width="280" height="40" rx="4"/>
+      <text x="500" y="581">BatchNorm → Linear 200 → Dice</text>
+      <line class="wire" x1="500" y1="596" x2="500" y2="626" marker-end="url(#ah)"/>
+      <rect class="box" x="360" y="626" width="280" height="40" rx="4"/>
+      <text x="500" y="651">Linear 80 → Dice</text>
+      <line class="wire" x1="500" y1="666" x2="500" y2="696" marker-end="url(#ah)"/>
+      <rect class="box" x="360" y="696" width="280" height="40" rx="4"/>
+      <text x="500" y="721">Linear 3, one logit per task</text>
+
+      <!-- heads -->
+      <line class="wire" x1="430" y1="736" x2="340" y2="780" marker-end="url(#ah)"/>
+      <line class="wire" x1="500" y1="736" x2="500" y2="780" marker-end="url(#ah)"/>
+      <line class="wire" x1="570" y1="736" x2="660" y2="780" marker-end="url(#ah)"/>
+
+      <rect class="in" x="270" y="780" width="140" height="44" rx="4"/>
+      <text class="s" x="340" y="798">sigmoid</text>
+      <text class="b" x="340" y="815">P(is_click)</text>
+      <rect class="in" x="430" y="780" width="140" height="44" rx="4"/>
+      <text class="s" x="500" y="798">sigmoid</text>
+      <text class="b" x="500" y="815">P(long_view)</text>
+      <rect class="in" x="590" y="780" width="140" height="44" rx="4"/>
+      <text class="s" x="660" y="798">sigmoid</text>
+      <text class="b" x="660" y="815">P(is_like)</text>
+    </svg>
+    </div>
+    <figcaption>
+      <span class="key"></span> The highlighted path is what DIN adds: each history item gets a weight that depends on the candidate, so the user-interest vector changes from one candidate to the next. Everything else is the paper's BaseModel. Sizes such as 44 d are embedding widths.
+    </figcaption>
+  </figure>
+
+  <div class="notes">
+    <section>
+      <h2>Ablations reuse the same picture</h2>
+      <p><code>--history sum</code> sets every weight to 1 and skips the activation unit. <code>--history none</code> removes the history branch and the product, leaving 172 d into the MLP.</p>
+    </section>
+    <section>
+      <h2>Shared item embeddings</h2>
+      <p>One set of tables (video, author, tag, duration bucket) embeds both the candidate and every history item, so the unit compares like with like. IDs seen fewer than 5 times in training share one "unknown" row.</p>
+    </section>
+    <section>
+      <h2>Training signal</h2>
+      <p>The loss is binary cross-entropy on each of the three outputs, added together. History only holds clicks with a strictly earlier timestamp than the impression being scored.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+data/
+KuaiRand-1K/
+runs/
+*.swp
+KuaiRand-27K/
+KuaiRand-27K.tar.gz
+.pytest_cache/
+# working notes and third-party material (paper PDF, DIEN reference code)
+NOTES.md
+PLAN.md
+reference/
