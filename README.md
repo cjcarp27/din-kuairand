@@ -71,3 +71,8 @@ Optional: `bash scripts/search.sh` runs the parameter search (then `python -m sr
 
 - Zhou et al., *Deep Interest Network for Click-Through Rate Prediction*, KDD 2018.
 - Gao et al., *KuaiRand: An Unbiased Sequential Recommendation Dataset with Randomly Exposed Videos*, CIKM 2022.
+
+## Acknowledgements
+
+- The code in this repository was written with [Claude Code](https://claude.com/claude-code), Anthropic's coding assistant, under the direction of our team.
+- The model is based on the Deep Interest Network paper and the code released by its authors ([zhougr1/DeepInterestNetwork](https://github.com/zhougr1/DeepInterestNetwork), and the DIN model in [mouna99/dien](https://github.com/mouna99/dien)). Ours is a PyTorch re-implementation adapted to KuaiRand, with four outputs and the feedback-aware history added.
